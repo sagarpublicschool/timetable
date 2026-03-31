@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+body { 
+font-family: 'Poppins', sans-serif; 
+background: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%); 
+margin: 0; 
+padding-top: 100px;
+min-height: 100vh;
+}
+.container { max-width: 1100px; margin: auto; padding: 20px; }
+h2 { 
+text-align: center; 
+color: #1e3c72; 
+text-transform: uppercase;
+letter-spacing: 2px;
+margin-bottom: 30px;
+text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+}
+.table-container { 
+overflow-x: auto; 
+background: #ffffff; 
+border-radius: 12px; 
+box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+border: 2px solid #1e3c72; 
+}
+table { width: 100%; border-collapse: collapse; min-width: 800px; background: white; }
+th, td { padding: 15px; text-align: center; border: 1px solid #1e3c72; font-size: 14px; }
+th { background: #1e3c72; color: white; font-weight: 600; text-transform: uppercase; font-size: 15px; }
+td:nth-child(1), td:nth-child(2) { background: #f8faff; font-weight: 600; color: #1e3c72; }
+.today-column { background: #fff9c4 !important; border: 3px solid #fbc02d !important; color: #000; }
+.break-row { background: #ffebee !important; font-weight: bold; color: #c62828; letter-spacing: 5px; }
+tr:hover { background: #f1f4f9; }
+
+/* Loader Style */
+#loader { text-align: center; font-weight: bold; color: #1e3c72; margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2>Class Time-Table</h2>
+<div id="loader">Fetching Latest Schedule...</div>
+<div class="table-container" id="mainTable" style="display:none;">
+<table id="ttTable">
+<thead id="ttHeader"></thead>
+<tbody id="ttBody"></tbody>
+</table>
+</div>
+</div>
+
+<script>
+// YAHAN APNA APPS SCRIPT URL DALEIN
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwFk-rPnps5yo7DJI4GPf97_TOxZPLEE9Aj5zZf__334wIrFeLTHzCpz1f1_GGh9s3i/exec";
+
+window.onload = function() {
+    loadTimeTable();
+};
+
+function loadTimeTable() {
+    fetch(WEB_APP_URL + "?action=getTimeTableData")
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById('loader').style.display = 'none';
+        document.getElementById('mainTable').style.display = 'block';
+        drawTable(data);
+    })
+    .catch(err => {
+        document.getElementById('loader').innerText = "Failed to load Time-Table.";
+        console.error(err);
+    });
+}
+
+function drawTable(data) {
+    if (!data || data.length === 0) return;
+
+    const today = new Date().getDay(); 
+    const header = data[0];
+    let headerHtml = "<tr>";
+    
+    header.forEach((h, index) => {
+        // index logic: Sunday=0, Column C is Monday (index 2)
+        // Adjusting based on standard table (Period, Time, Mon, Tue...)
+        let isToday = (index === today + 1) ? "class='today-column'" : "";
+        headerHtml += `<th ${isToday}>${h}</th>`;
+    });
+    headerHtml += "</tr>";
+    document.getElementById('ttHeader').innerHTML = headerHtml;
+
+    let bodyHtml = "";
+    for (let i = 1; i < data.length; i++) {
+        let row = data[i];
+        if(!row[0]) continue; // Khali rows skip karein
+        
+        let isBreak = row[0].toString().toLowerCase().includes("break") || 
+                     (row[2] && row[2].toString().toLowerCase().includes("lunch"));
+        
+        bodyHtml += `<tr ${isBreak ? 'class="break-row"' : ''}>`;
+        row.forEach((cell, index) => {
+            let isToday = (index === today + 1) ? "class='today-column'" : "";
+            bodyHtml += `<td ${isToday}>${cell}</td>`;
+        });
+        bodyHtml += "</tr>";
+    }
+    document.getElementById('ttBody').innerHTML = bodyHtml;
+}
+</script>
+</body>
+</html>
